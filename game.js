@@ -775,13 +775,13 @@ function renderGlobe() {
             <ellipse cx="400" cy="250" rx="378" ry="234"/>
           </clipPath>
           <radialGradient id="globe-sea" cx="34%" cy="28%" r="72%">
-            <stop offset="0%" stop-color="#1a3f3a"/>
-            <stop offset="58%" stop-color="#0f2a28"/>
-            <stop offset="100%" stop-color="#081411"/>
+            <stop offset="0%" stop-color="#b7d4d4"/>
+            <stop offset="58%" stop-color="#5d8b8e"/>
+            <stop offset="100%" stop-color="#2f5558"/>
           </radialGradient>
           <radialGradient id="globe-shine" cx="30%" cy="24%" r="55%">
-            <stop offset="0%" stop-color="rgba(143, 191, 154, 0.28)"/>
-            <stop offset="100%" stop-color="rgba(143, 191, 154, 0)"/>
+            <stop offset="0%" stop-color="rgba(255,255,255,0.38)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
           </radialGradient>
         </defs>
         <ellipse class="globe-disk" cx="400" cy="250" rx="378" ry="234" fill="url(#globe-sea)"/>
@@ -805,7 +805,7 @@ function renderGlobe() {
           ${globeLand("antarctica", "M86 428C220 396 400 388 716 426C560 470 240 476 86 428Z")}
           <g pointer-events="none">${labels}</g>
         </g>
-        <ellipse cx="400" cy="250" rx="378" ry="234" fill="none" stroke="#8fbf9a" stroke-width="3"/>
+        <ellipse cx="400" cy="250" rx="378" ry="234" fill="none" stroke="#241c14" stroke-width="3"/>
         <ellipse cx="400" cy="250" rx="378" ry="234" fill="url(#globe-shine)" pointer-events="none"/>
       </svg>
       <div class="globe-legend">${legend}</div>
