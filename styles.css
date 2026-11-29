@@ -13,6 +13,7 @@
   --shadow: 0 22px 50px rgba(62, 42, 22, 0.16);
   --serif: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
   --sans: "Figtree", "Avenir Next", "Segoe UI", sans-serif;
+  --hand: "Caveat", "Segoe Script", "Bradley Hand", cursive;
 }
 
 * { box-sizing: border-box; }
@@ -25,19 +26,158 @@ body {
   background-color: var(--bg);
   background-image:
     radial-gradient(ellipse at 12% -10%, rgba(255, 248, 232, 0.7), transparent 46%),
-    radial-gradient(ellipse at 110% 90%, rgba(92, 58, 32, 0.2), transparent 42%);
+    radial-gradient(ellipse at 110% 90%, rgba(92, 58, 32, 0.18), transparent 42%),
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(92, 58, 32, 0.05) 27px, rgba(92, 58, 32, 0.05) 28px),
+    repeating-linear-gradient(90deg, transparent, transparent 27px, rgba(92, 58, 32, 0.04) 27px, rgba(92, 58, 32, 0.04) 28px);
 }
 
 button, input { font: inherit; color: inherit; }
 
+.field-desk {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.field-side {
+  position: absolute;
+  top: 48px;
+  width: min(200px, calc((100vw - 780px) / 2 - 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #5c4030;
+}
+
+.field-side-left { left: max(16px, calc((100vw - 680px) / 2 - 228px)); }
+.field-side-right { right: max(16px, calc((100vw - 680px) / 2 - 228px)); top: 72px; }
+
+.hand {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 22px;
+  line-height: 1.2;
+  transform: rotate(-3deg);
+}
+
+.hand-small { font-size: 18px; transform: rotate(2deg); }
+
+.scrap {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f3ead4;
+  box-shadow: 0 8px 16px rgba(62, 42, 22, 0.12);
+  font-family: var(--hand);
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.scrap-index {
+  transform: rotate(-6deg);
+  border: 1px solid rgba(92, 58, 32, 0.18);
+}
+
+.scrap-rule {
+  transform: rotate(4deg);
+  background:
+    repeating-linear-gradient(#f3ead4, #f3ead4 21px, rgba(44, 90, 69, 0.12) 21px, rgba(44, 90, 69, 0.12) 22px);
+}
+
+.scrap-tag {
+  transform: rotate(3deg);
+  font-size: 17px;
+  border-left: 3px solid var(--moss);
+}
+
+.stamp {
+  margin: 8px 0 0;
+  align-self: flex-end;
+  padding: 6px 10px;
+  border: 2px solid rgba(156, 59, 46, 0.55);
+  color: rgba(156, 59, 46, 0.7);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transform: rotate(8deg);
+}
+
+.coffee {
+  width: 78px;
+  height: 78px;
+  margin-left: 24px;
+  border: 7px solid rgba(92, 58, 32, 0.16);
+  border-radius: 50%;
+  transform: rotate(-18deg);
+  box-shadow: inset 0 0 0 3px rgba(92, 58, 32, 0.06);
+}
+
+.tape {
+  width: 72px;
+  height: 18px;
+  margin-left: 40px;
+  background: rgba(232, 214, 160, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: rotate(12deg);
+}
+
+.clip {
+  width: 18px;
+  height: 32px;
+  margin-left: 70px;
+  border: 2px solid rgba(110, 98, 86, 0.55);
+  border-radius: 10px 10px 6px 6px;
+  transform: rotate(-12deg);
+}
+
+.clip::after {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 14px;
+  margin: 6px auto 0;
+  border: 2px solid rgba(110, 98, 86, 0.45);
+  border-top: 0;
+}
+
+.sketch { width: 88px; height: auto; opacity: 0.72; }
+.sketch-leaf { width: 56px; margin-left: 28px; transform: rotate(8deg); }
+.sketch-paw { width: 72px; transform: rotate(-6deg); }
+
 .page {
   width: min(680px, calc(100% - 28px));
   margin: 36px auto 56px;
-  padding: 36px 36px 32px 58px;
-  background: var(--page);
+  padding: 36px 36px 44px 58px;
+  background-color: var(--page);
+  background-image:
+    radial-gradient(circle at 18px 28px, #cfc0a6 5px, transparent 6px),
+    radial-gradient(circle at 18px 58px, #cfc0a6 5px, transparent 6px),
+    radial-gradient(circle at 18px 88px, #cfc0a6 5px, transparent 6px),
+    repeating-linear-gradient(
+      transparent,
+      transparent 31px,
+      rgba(44, 90, 69, 0.055) 31px,
+      rgba(44, 90, 69, 0.055) 32px
+    );
   border-radius: 2px 16px 16px 2px;
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   position: relative;
+  z-index: 1;
+}
+
+.page::after {
+  content: "Field notes  ·  p. 12";
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(44, 90, 69, 0.38);
+  pointer-events: none;
 }
 
 .page.has-globe {
@@ -821,6 +961,10 @@ body.lightbox-open { overflow: hidden; }
 .tag.yes { color: var(--moss); }
 .tag.no { color: var(--clay); }
 
+@media (max-width: 1180px) {
+  .field-desk { display: none; }
+}
+
 @media (max-width: 640px) {
   .token { width: 60px; height: 60px; }
   .page,
@@ -831,6 +975,16 @@ body.lightbox-open { overflow: hidden; }
   }
   .globe-label { font-size: 11px; }
   .page::before { left: 14px; }
+  .page::after { display: none; }
+  .page {
+    background-image:
+      repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        rgba(44, 90, 69, 0.055) 31px,
+        rgba(44, 90, 69, 0.055) 32px
+      );
+  }
   .level { grid-template-columns: auto 1fr; }
   .go { display: none; }
   .brand { font-size: 22px; }
