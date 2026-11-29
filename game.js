@@ -10,7 +10,7 @@ const COPY = {
     langLabel: "Language",
     brand: "Which is?",
     kicker: "Field quiz",
-    lede: "What animal or bird is it? Choose a field first. Then pick how hard the clues are. Three names, two guesses, and a photo either way.",
+    lede: "What animal or bird is it? Choose a field first. Then tap a place on the globe, and pick how hard the clues are. Three names, two guesses, and a photo either way.",
     homeNote: "A miss starts that count over. The streak carries into the next sitting.",
     "group.animals.label": "Animals",
     "group.animals.mark": "Paw",
@@ -24,6 +24,18 @@ const COPY = {
     ask: "How hard?",
     levelsNote: "Ten creatures. A new sitting skips any you have already had, until that list runs out. Miss once and a second clue appears before the last guess.",
     changeField: "Change field",
+    changePlace: "Change place",
+    globeAsk: "Where in the world?",
+    globeNote: "Tap a continent on the globe. The sitting stays in that part of the world.",
+    globeLabel: "World map",
+    "region.africa": "Africa",
+    "region.antarctica": "Antarctica",
+    "region.asia": "Asia",
+    "region.australia": "Australia & Oceania",
+    "region.europe": "Europe",
+    "region.north-america": "North America",
+    "region.south-america": "South America",
+    "region.anywhere": "Anywhere",
     home: "Home",
     "level.easy.label": "Easy",
     "level.easy.mark": "Look",
@@ -85,7 +97,7 @@ const COPY = {
     langLabel: "語言",
     brand: "是哪一種？",
     kicker: "野外猜謎",
-    lede: "猜猜這是什麼。先選動物、鳥，或混在一起，再選難度。每次三個名字，可以猜兩次，最後都會看到照片。",
+    lede: "猜猜這是什麼。先選動物、鳥，或混在一起，再從地球上選一個地方，然後選難度。每次三個名字，可以猜兩次，最後都會看到照片。",
     homeNote: "猜錯就歸零。下一場會接著算。",
     "group.animals.label": "動物",
     "group.animals.mark": "爪",
@@ -99,6 +111,18 @@ const COPY = {
     ask: "有多難？",
     levelsNote: "十個生物。新的一場會跳過你已經遇過的，直到這份名單用完。答錯一次，最後一猜前會出現第二條線索。",
     changeField: "換一個範圍",
+    changePlace: "換一個地方",
+    globeAsk: "在哪裡？",
+    globeNote: "在地球上點一個洲。這一場的題目都來自那裡。",
+    globeLabel: "世界地圖",
+    "region.africa": "非洲",
+    "region.antarctica": "南極洲",
+    "region.asia": "亞洲",
+    "region.australia": "澳洲與大洋洲",
+    "region.europe": "歐洲",
+    "region.north-america": "北美洲",
+    "region.south-america": "南美洲",
+    "region.anywhere": "世界各地",
     home: "回首頁",
     "level.easy.label": "簡單",
     "level.easy.mark": "看",
@@ -247,11 +271,76 @@ const GROUPS = {
 const BADGE_AT = 10;
 const STORE_KEY = "which-is-collection";
 const SEEN_KEY = "which-is-seen";
+const REGION_IDS = [
+  "north-america",
+  "south-america",
+  "europe",
+  "africa",
+  "asia",
+  "australia",
+  "antarctica",
+];
+
+function regionsFor(found) {
+  const s = String(found).toLowerCase();
+  const set = new Set();
+  if (/\bnorth america\b|\bunited states\b|\bcanada\b|\bmexico\b|\balaska\b|\bcalifornia\b|\bsonoran\b|\bmojave\b|\bchihuahuan\b|\bpacific northwest\b|\bpuerto rico\b|\bcentral america\b|\bcaribbean\b|\bcosta rica\b|\bpanama\b|\bbaja\b|\boregon\b|\bpacific coast of (north america|california)/.test(s)) {
+    set.add("north-america");
+  }
+  if (/\bsouth america\b|\bandes\b|\bbrazil\b|\bgal[aá]pagos\b|\btrinidad\b|\bfalkland\b|\bamazon\b|\bpatagonia\b|\bcolombia\b|\bvenezuela\b/.test(s)) {
+    set.add("south-america");
+  }
+  if (/\bthe americas\b|\bnorth and south america\b/.test(s)) {
+    set.add("north-america");
+    set.add("south-america");
+  }
+  if (/\beurope\b|\bmediterranean\b|\biberia\b/.test(s)) set.add("europe");
+  if (/\bafrica\b|\bmadagascar\b|\bcomoros\b/.test(s)) set.add("africa");
+  if (/\basia\b|\beurasia\b|\bindia\b|\bindian subcontinent\b|\bsri lanka\b|\bindonesia\b|\bsoutheast asian\b|\beast asia\b|\bmiddle east\b|\bred sea\b|\bhimalay|\bsiberia\b/.test(s)) {
+    set.add("asia");
+  }
+  if (/\beurasia\b/.test(s)) {
+    set.add("europe");
+    set.add("asia");
+  }
+  if (/\baustralia\b|\bnew zealand\b|\bnew guinea\b|\boceania\b|\baustralasia\b|\bnew caledonia\b|\btasmania\b/.test(s)) {
+    set.add("australia");
+  }
+  if (/\bantarctica\b|\bantarctic\b|\bsouthern ocean\b|\bsubantarctic\b/.test(s)) {
+    set.add("antarctica");
+  }
+
+  let worldwide = /\bworldwide\b|\bmost continents\b|\balmost worldwide\b|\bmost warm\b|\bmost temperate continents\b|\bwoods and open country on most\b|\bwoods and scrub on most\b|\bdamp places on most\b|\bwetlands and grasslands on most\b|\bwarm and temperate lands worldwide\b|\bwarm regions worldwide\b|\boceans worldwide\b|\btropical oceans\b|\bcoasts and wetlands worldwide\b|\bcoasts and large inland waters worldwide\b|\blakes and marshes worldwide\b|\bwetlands worldwide\b|\bthe northern hemisphere\b|\bthe northern continents\b/.test(s);
+  if (/\btropical forests\b|\bwarmer continents\b|\btropical and southern temperate\b/.test(s)) {
+    set.add("africa");
+    set.add("asia");
+    set.add("australia");
+    set.add("south-america");
+    set.add("north-america");
+  }
+  if (/\bnorthern lakes\b/.test(s)) {
+    set.add("north-america");
+    set.add("europe");
+    set.add("asia");
+  }
+  if (!set.size && /\batlantic\b|\bpacific\b|\bocean\b|\barctic\b/.test(s)) worldwide = true;
+  if (!set.size && !worldwide) worldwide = true;
+  return { regions: set, worldwide };
+}
+
+Object.values(CREATURES).forEach((list) => {
+  list.forEach((creature) => {
+    const place = regionsFor(creature.found);
+    creature.regions = place.regions;
+    creature.worldwide = place.worldwide;
+  });
+});
 
 const state = {
   lang: loadLang(),
   screen: "home",
   groupId: null,
+  regionId: null,
   levelId: null,
   rounds: [],
   roundIndex: 0,
@@ -387,17 +476,41 @@ function group() {
   return GROUPS[state.groupId];
 }
 
-function deck(levelId) {
+function grouped(levelId) {
   const list = CREATURES[levelId];
   if (state.groupId === "birds") return list.filter((creature) => creature.kind === "Bird");
   if (state.groupId === "animals") return list.filter((creature) => creature.kind !== "Bird");
   return list.slice();
 }
 
+function livesHere(creature) {
+  if (!state.regionId || state.regionId === "anywhere") return true;
+  return creature.regions.has(state.regionId);
+}
+
+function placeLine() {
+  return state.regionId ? t(`region.${state.regionId}`) : "";
+}
+
 function chooseGroup(groupId) {
   state.groupId = groupId;
+  state.regionId = null;
+  state.levelId = null;
+  state.screen = "globe";
+  render();
+}
+
+function chooseRegion(regionId) {
+  state.regionId = regionId;
   state.levelId = null;
   state.screen = "levels";
+  render();
+}
+
+function showGlobe() {
+  state.screen = "globe";
+  state.regionId = null;
+  state.levelId = null;
   render();
 }
 
@@ -411,15 +524,23 @@ function loadSeen() {
   return [];
 }
 
-function pickFresh(pool) {
-  const seen = loadSeen();
-  const seenIndex = new Map();
-  seen.forEach((name, index) => seenIndex.set(name, index));
+function takeFresh(pool, seenIndex, count) {
   const unseen = shuffle(pool.filter((creature) => !seenIndex.has(creature.name)));
   const oldest = pool
     .filter((creature) => seenIndex.has(creature.name))
     .sort((a, b) => seenIndex.get(a.name) - seenIndex.get(b.name));
-  const picked = unseen.concat(oldest).slice(0, ROUND_COUNT);
+  return unseen.concat(oldest).slice(0, count);
+}
+
+function pickFresh(pool, extra = []) {
+  const seen = loadSeen();
+  const seenIndex = new Map();
+  seen.forEach((name, index) => seenIndex.set(name, index));
+  let picked = takeFresh(pool, seenIndex, ROUND_COUNT);
+  if (picked.length < ROUND_COUNT && extra.length) {
+    const used = new Set(picked.map((creature) => creature.name));
+    picked = picked.concat(takeFresh(extra.filter((creature) => !used.has(creature.name)), seenIndex, ROUND_COUNT - picked.length));
+  }
   const pickedNames = new Set(picked.map((creature) => creature.name));
   const kept = seen.filter((name) => !pickedNames.has(name));
   localStorage.setItem(SEEN_KEY, JSON.stringify(kept.concat(picked.map((creature) => creature.name))));
@@ -427,7 +548,18 @@ function pickFresh(pool) {
 }
 
 function start(levelId) {
-  const pool = pickFresh(deck(levelId));
+  const list = grouped(levelId);
+  let pool;
+  if (!state.regionId || state.regionId === "anywhere") {
+    pool = pickFresh(list);
+  } else {
+    const local = list.filter(livesHere);
+    const fill = state.regionId === "antarctica"
+      ? []
+      : list.filter((creature) => creature.worldwide && !livesHere(creature));
+    pool = pickFresh(local, fill);
+  }
+  if (!pool.length) return;
   state.levelId = levelId;
   state.rounds = pool.map((creature) => ({
     creature,
@@ -484,6 +616,7 @@ function next() {
 function home() {
   state.screen = "home";
   state.groupId = null;
+  state.regionId = null;
   state.levelId = null;
   state.rounds = [];
   state.roundIndex = 0;
@@ -552,6 +685,82 @@ function groupCards() {
     `).join("");
 }
 
+function globeLand(id, d) {
+  return `<path class="globe-land" d="${d}" tabindex="0" role="button" data-action="region" data-region="${id}" aria-label="${esc(t(`region.${id}`))}"></path>`;
+}
+
+function renderGlobe() {
+  const labels = [
+    ["north-america", 168, 158],
+    ["south-america", 214, 392],
+    ["europe", 392, 108],
+    ["africa", 396, 248],
+    ["asia", 568, 128],
+    ["australia", 628, 312],
+    ["antarctica", 400, 448],
+  ].map(([id, x, y]) => {
+    const caption = id === "australia" && state.lang !== "zh" ? "Oceania" : t(`region.${id}`);
+    return `<text class="globe-label" x="${x}" y="${y}" text-anchor="middle">${esc(caption)}</text>`;
+  }).join("");
+  const legend = REGION_IDS.concat("anywhere").map((id) => `
+      <button type="button" data-action="region" data-region="${id}">${esc(t(`region.${id}`))}</button>
+    `).join("");
+
+  return `
+    <div class="top">
+      <div class="top-lead">
+        ${homeControl()}
+        <span class="brand">${esc(t("brand"))}</span>
+      </div>
+    </div>
+    <p class="kicker">${esc(t(`group.${state.groupId}.label`))}</p>
+    <h1 class="ask">${esc(t("globeAsk"))}</h1>
+    <p class="note">${esc(t("globeNote"))}</p>
+    <figure class="globe-wrap">
+      <svg class="globe" viewBox="0 0 800 500" role="img" aria-label="${esc(t("globeLabel"))}">
+        <defs>
+          <clipPath id="globe-clip">
+            <ellipse cx="400" cy="250" rx="378" ry="234"/>
+          </clipPath>
+          <radialGradient id="globe-sea" cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#b7d4d4"/>
+            <stop offset="58%" stop-color="#5d8b8e"/>
+            <stop offset="100%" stop-color="#2f5558"/>
+          </radialGradient>
+          <radialGradient id="globe-shine" cx="30%" cy="24%" r="55%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.38)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </radialGradient>
+        </defs>
+        <ellipse class="globe-disk" cx="400" cy="250" rx="378" ry="234" fill="url(#globe-sea)"/>
+        <g class="globe-graticule" clip-path="url(#globe-clip)" pointer-events="none">
+          <ellipse cx="400" cy="250" rx="252" ry="234"/>
+          <ellipse cx="400" cy="250" rx="126" ry="234"/>
+          <line x1="22" y1="250" x2="778" y2="250"/>
+          <ellipse cx="400" cy="250" rx="378" ry="78"/>
+          <ellipse cx="400" cy="250" rx="378" ry="156"/>
+        </g>
+        <g clip-path="url(#globe-clip)">
+          ${globeLand("north-america", "M92 160C108 78 188 42 262 72C298 88 308 128 280 164C262 192 248 226 232 262C218 296 188 322 170 338C158 348 146 336 150 314C158 286 170 258 162 236C128 208 92 186 74 166C64 154 74 150 92 160Z")}
+          ${globeLand("north-america", "M286 62C308 48 338 58 336 86C324 104 296 98 288 76C284 66 286 62 286 62Z")}
+          ${globeLand("south-america", "M176 328C204 322 242 344 254 386C264 428 244 468 216 480C190 490 168 466 160 424C152 382 156 342 176 328Z")}
+          ${globeLand("europe", "M352 96C376 76 414 82 426 110C428 134 406 150 380 146C356 140 342 118 352 96Z")}
+          ${globeLand("africa", "M358 158C396 148 438 170 448 214C456 260 440 312 410 350C384 374 352 360 342 318C334 272 336 210 350 176C354 164 356 160 358 158Z")}
+          ${globeLand("africa", "M456 318C468 312 476 328 470 344C464 356 450 350 448 334C446 322 450 318 456 318Z")}
+          ${globeLand("asia", "M428 72C498 38 590 52 662 98C704 128 714 170 676 192C638 214 584 208 548 190C516 208 500 240 512 272C494 258 476 220 468 188C452 160 440 118 426 96C420 84 418 76 428 72Z")}
+          ${globeLand("australia", "M572 278C616 266 668 280 678 312C676 340 636 356 598 352C568 346 552 312 572 278Z")}
+          ${globeLand("australia", "M690 338C700 334 708 348 704 362C696 370 684 358 688 344C688 340 688 338 690 338Z")}
+          ${globeLand("antarctica", "M86 428C220 396 400 388 716 426C560 470 240 476 86 428Z")}
+          <g pointer-events="none">${labels}</g>
+        </g>
+        <ellipse cx="400" cy="250" rx="378" ry="234" fill="none" stroke="#241c14" stroke-width="3"/>
+        <ellipse cx="400" cy="250" rx="378" ry="234" fill="url(#globe-shine)" pointer-events="none"/>
+      </svg>
+      <div class="globe-legend">${legend}</div>
+    </figure>
+  `;
+}
+
 function renderLevels() {
   const cards = ["easy", "medium", "hard"].map((id) => `
       <button class="level" type="button" data-action="level" data-level="${id}">
@@ -570,8 +779,9 @@ function renderLevels() {
         ${homeControl()}
         <span class="brand">${esc(t("brand"))}</span>
       </div>
+      <button class="text-back" type="button" data-action="globe">${esc(t("changePlace"))}</button>
     </div>
-    <p class="kicker">${esc(t(`group.${state.groupId}.label`))}</p>
+    <p class="kicker">${esc(t(`group.${state.groupId}.label`))} · ${esc(placeLine())}</p>
     <h1 class="ask">${esc(t("ask"))}</h1>
     <div class="levels">${cards}</div>
   `;
@@ -604,7 +814,7 @@ function renderPlay() {
         ${homeControl()}
         <span class="brand">${esc(t("brand"))}</span>
       </div>
-      <p class="meta">${esc(t(`group.${state.groupId}.label`))} · <span class="pill ${item.id}">${esc(t(`level.${item.id}.label`))}</span> ${state.roundIndex + 1} / ${state.rounds.length}</p>
+      <p class="meta">${esc(t(`group.${state.groupId}.label`))} · ${esc(placeLine())} · <span class="pill ${item.id}">${esc(t(`level.${item.id}.label`))}</span> ${state.roundIndex + 1} / ${state.rounds.length}</p>
     </div>
     <p class="clue-label" id="clue-label">${esc(t(`clue.${item.id}.clue`))}</p>
     <h1 class="clue" tabindex="-1">${esc(primary)}</h1>
@@ -661,7 +871,7 @@ function renderReveal() {
         ${homeControl()}
         <span class="brand">${esc(t("brand"))}</span>
       </div>
-      <p class="meta">${esc(t(`group.${state.groupId}.label`))} · <span class="pill ${level().id}">${esc(t(`level.${level().id}.label`))}</span> ${state.roundIndex + 1} / ${state.rounds.length}</p>
+      <p class="meta">${esc(t(`group.${state.groupId}.label`))} · ${esc(placeLine())} · <span class="pill ${level().id}">${esc(t(`level.${level().id}.label`))}</span> ${state.roundIndex + 1} / ${state.rounds.length}</p>
     </div>
     <div class="photo-wrap" data-name="${esc(shown)}">
       <button class="photo-open" type="button" data-action="magnify" aria-label="${esc(t("magnifyLabel", { name: shown }))}">
@@ -702,7 +912,7 @@ function renderSummary() {
     <div class="top">
       ${homeControl()}
     </div>
-    <p class="kicker">${esc(t(`group.${state.groupId}.label`))} · ${esc(t(`level.${level().id}.label`))}</p>
+    <p class="kicker">${esc(t(`group.${state.groupId}.label`))} · ${esc(placeLine())} · ${esc(t(`level.${level().id}.label`))}</p>
     <h1 class="score">${score} <span>${esc(t("ofScore", { n: state.rounds.length }))}</span></h1>
     <p class="lede">${summaryLine(score)}</p>
     <p class="streak">${esc(streakLine())}</p>
@@ -719,11 +929,13 @@ function render() {
   closeMagnify({ restore: false });
   const view = {
     home: renderHome,
+    globe: renderGlobe,
     levels: renderLevels,
     play: renderPlay,
     reveal: renderReveal,
     summary: renderSummary,
   }[state.screen];
+  app.classList.toggle("has-globe", state.screen === "globe");
   app.innerHTML = view();
   const focus = app.querySelector(state.status ? ".status" : "h1");
   if (focus) focus.focus({ preventScroll: true });
@@ -740,18 +952,20 @@ function render() {
 }
 
 app.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button || !app.contains(button)) return;
-  const action = button.dataset.action;
-  if (action === "group") chooseGroup(button.dataset.group);
-  if (action === "level") start(button.dataset.level);
-  if (action === "guess") choose(state.options[Number(button.dataset.index)]);
+  const hit = event.target.closest("[data-action]");
+  if (!hit || !app.contains(hit)) return;
+  const action = hit.dataset.action;
+  if (action === "group") chooseGroup(hit.dataset.group);
+  if (action === "region") chooseRegion(hit.dataset.region);
+  if (action === "level") start(hit.dataset.level);
+  if (action === "guess") choose(state.options[Number(hit.dataset.index)]);
   if (action === "next") next();
   if (action === "levels") showLevels();
+  if (action === "globe") showGlobe();
   if (action === "home") home();
   if (action === "collect") collectBadge();
   if (action === "magnify") openMagnify();
-  if (action === "lang") setLang(button.dataset.lang);
+  if (action === "lang") setLang(hit.dataset.lang);
 });
 
 document.addEventListener("keydown", (event) => {
@@ -765,6 +979,14 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     home();
     return;
+  }
+  if (state.screen === "globe" && (event.key === "Enter" || event.key === " ")) {
+    const hit = event.target.closest("[data-action='region']");
+    if (hit) {
+      event.preventDefault();
+      chooseRegion(hit.dataset.region);
+      return;
+    }
   }
   if (state.screen !== "play") return;
   const number = Number(event.key);
@@ -874,6 +1096,7 @@ function checkDeck() {
         used.add(name);
       });
       if (!creature.found) throw new Error(`No range for ${creature.name}`);
+      if (!creature.regions.size && !creature.worldwide) throw new Error(`No globe region for ${creature.name}`);
     });
   });
 }

@@ -40,6 +40,10 @@ button, input { font: inherit; color: inherit; }
   position: relative;
 }
 
+.page.has-globe {
+  width: min(760px, calc(100% - 28px));
+}
+
 .page::before {
   content: "";
   position: absolute;
@@ -114,7 +118,8 @@ html[lang|="zh-Hant"] .lang-label,
 html[lang|="zh-Hant"] .clue-label,
 html[lang|="zh-Hant"] .found-label,
 html[lang|="zh-Hant"] .pill,
-html[lang|="zh-Hant"] .mark {
+html[lang|="zh-Hant"] .mark,
+html[lang|="zh-Hant"] .globe-legend button {
   letter-spacing: 0.08em;
 }
 
@@ -219,6 +224,75 @@ h1.ask {
   font-size: 14px;
   line-height: 1.45;
 }
+
+.globe-wrap {
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.globe {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 16px 28px rgba(47, 85, 88, 0.28));
+}
+
+.globe-graticule {
+  fill: none;
+  stroke: rgba(246, 241, 228, 0.28);
+  stroke-width: 1;
+}
+
+.globe-land {
+  fill: var(--moss);
+  stroke: #f6f1e4;
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+
+.globe-land:hover,
+.globe-land:focus {
+  fill: var(--amber);
+  outline: none;
+}
+
+.globe-land:focus-visible {
+  fill: var(--amber);
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+
+.globe-label {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
+  fill: #f6f1e4;
+  paint-order: stroke;
+  stroke: rgba(36, 28, 20, 0.55);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.globe-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.globe-legend button {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: white;
+  border: 1.5px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.globe-legend button:hover { border-color: var(--ink); }
+.globe-legend button:focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
 
 .text-back {
   background: none;
@@ -736,11 +810,13 @@ body.lightbox-open { overflow: hidden; }
 
 @media (max-width: 640px) {
   .token { width: 60px; height: 60px; }
-  .page {
+  .page,
+  .page.has-globe {
     width: min(100% - 16px, 680px);
     margin: 12px auto 28px;
     padding: 26px 16px 22px 28px;
   }
+  .globe-label { font-size: 11px; }
   .page::before { left: 14px; }
   .level { grid-template-columns: auto 1fr; }
   .go { display: none; }
