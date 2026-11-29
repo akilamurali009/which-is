@@ -452,6 +452,7 @@ h1.ask {
 .photo-wrap {
   position: relative;
   display: grid;
+  place-items: center;
   margin: 4px 0 0;
   border-radius: 14px;
   overflow: hidden;
@@ -459,7 +460,12 @@ h1.ask {
   aspect-ratio: 4 / 3;
 }
 
-.play-photo { cursor: default; }
+.play-photo {
+  cursor: default;
+  aspect-ratio: 1 / 1;
+  min-height: min(72vw, 420px);
+}
+
 .play-photo:focus-visible { outline: 3px solid var(--moss); outline-offset: 3px; }
 
 .photo-open {
@@ -486,7 +492,8 @@ h1.ask {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 
 .photo-zoom-label,
