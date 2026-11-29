@@ -158,6 +158,8 @@ button, input { font: inherit; color: inherit; }
 }
 
 .sketch { width: 88px; height: auto; opacity: 0.72; }
+.sketch-bird { width: 124px; transform: rotate(-5deg); margin-left: -6px; }
+.bird-caption { margin-top: -8px; font-size: 16px; transform: rotate(3deg); }
 .sketch-leaf { width: 56px; margin-left: 28px; transform: rotate(8deg); }
 .sketch-paw { width: 92px; transform: rotate(-7deg); }
 
