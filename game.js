@@ -39,10 +39,10 @@ const COPY = {
     home: "Home",
     "level.easy.label": "Easy",
     "level.easy.mark": "Look",
-    "level.easy.blurb": "A plain description of the body. The other two names are nothing like it.",
+    "level.easy.blurb": "A plain look. Birds here are ones most people already know, like a duck, owl, or penguin.",
     "level.medium.label": "Medium",
     "level.medium.mark": "Home",
-    "level.medium.blurb": "The clue is the kind of home. The three names could be mistaken for neighbors.",
+    "level.medium.blurb": "The clue is the kind of home. Birds here are less ordinary, but still ones you might know.",
     "level.hard.label": "Hard",
     "level.hard.mark": "Call",
     "level.hard.blurb": "Only the sound it makes, written out. The three names are easy to mix up.",
@@ -126,10 +126,10 @@ const COPY = {
     home: "回首頁",
     "level.easy.label": "簡單",
     "level.easy.mark": "看",
-    "level.easy.blurb": "一段平白的外形。另外兩個名字和牠一點也不像。",
+    "level.easy.blurb": "一段平白的外形。鳥都是大家認得的，像鴨子、貓頭鷹、企鵝。",
     "level.medium.label": "中等",
     "level.medium.mark": "住",
-    "level.medium.blurb": "線索是牠住的那種地方。三個名字容易被當成住在附近的種類。",
+    "level.medium.blurb": "線索是牠住的那種地方。鳥比較不平常，但多半還認得。",
     "level.hard.label": "困難",
     "level.hard.mark": "聲",
     "level.hard.blurb": "只寫出牠的叫聲。三個名字很容易混在一起。",
@@ -476,11 +476,32 @@ function group() {
   return GROUPS[state.groupId];
 }
 
+function birdFame(name) {
+  const s = String(name).toLowerCase();
+  if (/\b(penguin|flamingo|peacock|ostrich|emu|swan|pelican|eagle|owl|duck|goose|turkey|junglefowl|pigeon|dove|crow|raven|sparrow|robin|magpie|gull|hawk|falcon|hummingbird|woodpecker|parrot|macaw|toucan|stork|heron|crane|kingfisher|jay|cardinal|goldfinch|swallow|starling|blackbird|oriole|wren|bluebird|chickadee|osprey|pheasant|cormorant|ibis|spoonbill|egret|cockatoo|lorikeet|puffin|condor|vulture|albatross|kookaburra|nightingale|mallard|kiwi)\b/.test(s)) {
+    return 3;
+  }
+  if (/\b(hoopoe|quetzal|hornbill|frigatebird|lyrebird|shoebill|kestrel|harrier|bustard|grebe|loon|petrel|shearwater|gannet|booby|roller|hoatzin|seriema|roadrunner|cuckoo|ani|coucal|nightjar|nuthatch|shrike|tanager|grackle|cowbird|meadowlark|nutcracker|mockingbird|thrush|kinglet|vireo|titmouse|\btit\b|warbler|flycatcher|bunting|siskin|redstart|pipit|lark|bulbul|honeyeater|sunbird|towhee|grosbeak|finch|chaffinch|sapsucker|oystercatcher|avocet|stilt|tern|plover|rail|moorhen|coot|partridge|guineafowl|grouse|caracara|kite|hobby|potoo|frogmouth|tropicbird|darter|shag|rosella|corella|amazon)\b/.test(s)) {
+    return 2;
+  }
+  return 1;
+}
+
+function familiarEnough(creature, levelId) {
+  if (creature.kind !== "Bird") return true;
+  const fame = birdFame(creature.name);
+  if (levelId === "easy") return fame >= 3;
+  if (levelId === "medium") return fame >= 2;
+  return true;
+}
+
 function grouped(levelId) {
-  const list = CREATURES[levelId];
-  if (state.groupId === "birds") return list.filter((creature) => creature.kind === "Bird");
-  if (state.groupId === "animals") return list.filter((creature) => creature.kind !== "Bird");
-  return list.slice();
+  let list = CREATURES[levelId];
+  if (state.groupId === "birds") list = list.filter((creature) => creature.kind === "Bird");
+  else if (state.groupId === "animals") list = list.filter((creature) => creature.kind !== "Bird");
+  else list = list.slice();
+  if (state.groupId !== "animals") list = list.filter((creature) => familiarEnough(creature, levelId));
+  return list;
 }
 
 function livesHere(creature) {
