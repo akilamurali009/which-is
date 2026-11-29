@@ -41,18 +41,21 @@ const COPY = {
     "level.easy.mark": "Photo",
     "level.easy.blurb": "A photo. Pick the name. Birds here are ones most people already know, like a duck, owl, or penguin.",
     "level.medium.label": "Medium",
-    "level.medium.mark": "Home",
-    "level.medium.blurb": "The clue is the kind of home. Birds here are less ordinary, but still ones you might know.",
+    "level.medium.mark": "Look",
+    "level.medium.blurb": "A written description of the body. Birds here are less ordinary, but still ones you might know.",
     "level.hard.label": "Hard",
-    "level.hard.mark": "Call",
-    "level.hard.blurb": "Only the sound it makes, written out. The three names are easy to mix up.",
+    "level.hard.mark": "Clue",
+    "level.hard.blurb": "The call, or where it lives. The three names are easy to mix up.",
     "clue.easy.clue": "The photo",
     "clue.easy.extra": "Where it lives",
     mysteryPhoto: "Which creature is this?",
-    "clue.medium.clue": "Where it lives",
-    "clue.medium.extra": "The look",
+    "clue.look": "The look",
+    "clue.home": "Where it lives",
+    "clue.call": "The call",
+    "clue.medium.clue": "The look",
+    "clue.medium.extra": "Where it lives",
     "clue.hard.clue": "The call",
-    "clue.hard.extra": "The look",
+    "clue.hard.extra": "Where it lives",
     notIt: "Not the {name}. One guess left.",
     oneLeft: "{n} guess left · keys 1, 2, 3",
     manyLeft: "{n} guesses left · keys 1, 2, 3",
@@ -129,18 +132,21 @@ const COPY = {
     "level.easy.mark": "圖",
     "level.easy.blurb": "一張照片。選出名字。鳥都是大家認得的，像鴨子、貓頭鷹、企鵝。",
     "level.medium.label": "中等",
-    "level.medium.mark": "住",
-    "level.medium.blurb": "線索是牠住的那種地方。鳥比較不平常，但多半還認得。",
+    "level.medium.mark": "看",
+    "level.medium.blurb": "一段外形的文字。鳥比較不平常，但多半還認得。",
     "level.hard.label": "困難",
-    "level.hard.mark": "聲",
-    "level.hard.blurb": "只寫出牠的叫聲。三個名字很容易混在一起。",
+    "level.hard.mark": "線索",
+    "level.hard.blurb": "叫聲或住處。三個名字很容易混在一起。",
     "clue.easy.clue": "照片",
     "clue.easy.extra": "住處",
     mysteryPhoto: "這是哪一種？",
-    "clue.medium.clue": "住處",
-    "clue.medium.extra": "外形",
+    "clue.look": "外形",
+    "clue.home": "住處",
+    "clue.call": "叫聲",
+    "clue.medium.clue": "外形",
+    "clue.medium.extra": "住處",
     "clue.hard.clue": "叫聲",
-    "clue.hard.extra": "外形",
+    "clue.hard.extra": "住處",
     notIt: "不是{name}。還剩一次機會。",
     oneLeft: "還剩 {n} 次機會 · 按鍵 1、2、3",
     manyLeft: "還剩 {n} 次機會 · 按鍵 1、2、3",
@@ -466,6 +472,21 @@ function level() {
   return LEVELS[state.levelId];
 }
 
+function fieldLabel(field) {
+  if (field === "description") return t("clue.look");
+  if (field === "habitat") return t("clue.home");
+  if (field === "sound") return t("clue.call");
+  return t(`clue.${level().id}.clue`);
+}
+
+function roundFields(round) {
+  const item = level();
+  return {
+    clue: round.clue || item.clue,
+    extra: round.extra || item.extra,
+  };
+}
+
 function current() {
   return state.rounds[state.roundIndex];
 }
@@ -584,11 +605,19 @@ function start(levelId) {
   }
   if (!pool.length) return;
   state.levelId = levelId;
-  state.rounds = pool.map((creature) => ({
-    creature,
-    correct: false,
-    guesses: [],
-  }));
+  const hardClues = levelId === "hard"
+    ? shuffle(pool.map((_, index) => (index % 2 === 0 ? "sound" : "habitat")))
+    : null;
+  state.rounds = pool.map((creature, index) => {
+    const clue = hardClues ? hardClues[index] : undefined;
+    return {
+      creature,
+      correct: false,
+      guesses: [],
+      clue,
+      extra: clue ? (clue === "sound" ? "habitat" : "sound") : undefined,
+    };
+  });
   state.roundIndex = 0;
   beginRound();
 }
@@ -814,8 +843,9 @@ function renderPlay() {
   const item = level();
   const round = current();
   const creature = round.creature;
+  const fields = roundFields(round);
   const photoRound = item.id === "easy";
-  const primary = text(creature[item.clue]);
+  const primary = text(creature[fields.clue]);
   const showExtra = round.guesses.length === 1;
   const letters = ["A", "B", "C"];
   const choices = state.options.map((name, index) => `
@@ -826,8 +856,8 @@ function renderPlay() {
   `).join("");
   const extra = showExtra ? `
     <div class="extra">
-      <p class="clue-label">${esc(t(`clue.${item.id}.extra`))}</p>
-      <p class="clue">${esc(text(creature[item.extra]))}</p>
+      <p class="clue-label">${esc(fieldLabel(fields.extra))}</p>
+      <p class="clue">${esc(text(creature[fields.extra]))}</p>
     </div>
   ` : "";
   const prompt = photoRound ? `
@@ -837,7 +867,7 @@ function renderPlay() {
     </div>
     <p class="clue play-photo-fallback">${esc(primary)}</p>
   ` : `
-    <p class="clue-label" id="clue-label">${esc(t(`clue.${item.id}.clue`))}</p>
+    <p class="clue-label" id="clue-label">${esc(fieldLabel(fields.clue))}</p>
     <h1 class="clue" tabindex="-1">${esc(primary)}</h1>
   `;
   const left = guessesLeft();
