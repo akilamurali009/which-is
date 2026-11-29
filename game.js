@@ -38,16 +38,17 @@ const COPY = {
     "region.anywhere": "Anywhere",
     home: "Home",
     "level.easy.label": "Easy",
-    "level.easy.mark": "Look",
-    "level.easy.blurb": "A plain look. Birds here are ones most people already know, like a duck, owl, or penguin.",
+    "level.easy.mark": "Photo",
+    "level.easy.blurb": "A photo. Pick the name. Birds here are ones most people already know, like a duck, owl, or penguin.",
     "level.medium.label": "Medium",
     "level.medium.mark": "Home",
     "level.medium.blurb": "The clue is the kind of home. Birds here are less ordinary, but still ones you might know.",
     "level.hard.label": "Hard",
     "level.hard.mark": "Call",
     "level.hard.blurb": "Only the sound it makes, written out. The three names are easy to mix up.",
-    "clue.easy.clue": "The look",
+    "clue.easy.clue": "The photo",
     "clue.easy.extra": "Where it lives",
+    mysteryPhoto: "Which creature is this?",
     "clue.medium.clue": "Where it lives",
     "clue.medium.extra": "The look",
     "clue.hard.clue": "The call",
@@ -125,16 +126,17 @@ const COPY = {
     "region.anywhere": "世界各地",
     home: "回首頁",
     "level.easy.label": "簡單",
-    "level.easy.mark": "看",
-    "level.easy.blurb": "一段平白的外形。鳥都是大家認得的，像鴨子、貓頭鷹、企鵝。",
+    "level.easy.mark": "圖",
+    "level.easy.blurb": "一張照片。選出名字。鳥都是大家認得的，像鴨子、貓頭鷹、企鵝。",
     "level.medium.label": "中等",
     "level.medium.mark": "住",
     "level.medium.blurb": "線索是牠住的那種地方。鳥比較不平常，但多半還認得。",
     "level.hard.label": "困難",
     "level.hard.mark": "聲",
     "level.hard.blurb": "只寫出牠的叫聲。三個名字很容易混在一起。",
-    "clue.easy.clue": "外形",
+    "clue.easy.clue": "照片",
     "clue.easy.extra": "住處",
+    mysteryPhoto: "這是哪一種？",
     "clue.medium.clue": "住處",
     "clue.medium.extra": "外形",
     "clue.hard.clue": "叫聲",
@@ -812,6 +814,7 @@ function renderPlay() {
   const item = level();
   const round = current();
   const creature = round.creature;
+  const photoRound = item.id === "easy";
   const primary = text(creature[item.clue]);
   const showExtra = round.guesses.length === 1;
   const letters = ["A", "B", "C"];
@@ -827,6 +830,16 @@ function renderPlay() {
       <p class="clue">${esc(text(creature[item.extra]))}</p>
     </div>
   ` : "";
+  const prompt = photoRound ? `
+    <p class="clue-label" id="clue-label">${esc(t(`clue.${item.id}.clue`))}</p>
+    <div class="photo-wrap play-photo" data-name="${esc(t("mysteryPhoto"))}" tabindex="-1">
+      <img src="${esc(creature.image)}" alt="${esc(t("mysteryPhoto"))}" />
+    </div>
+    <p class="clue play-photo-fallback">${esc(primary)}</p>
+  ` : `
+    <p class="clue-label" id="clue-label">${esc(t(`clue.${item.id}.clue`))}</p>
+    <h1 class="clue" tabindex="-1">${esc(primary)}</h1>
+  `;
   const left = guessesLeft();
 
   return `
@@ -837,8 +850,7 @@ function renderPlay() {
       </div>
       <p class="meta">${esc(t(`group.${state.groupId}.label`))} · ${esc(placeLine())} · <span class="pill ${item.id}">${esc(t(`level.${item.id}.label`))}</span> ${state.roundIndex + 1} / ${state.rounds.length}</p>
     </div>
-    <p class="clue-label" id="clue-label">${esc(t(`clue.${item.id}.clue`))}</p>
-    <h1 class="clue" tabindex="-1">${esc(primary)}</h1>
+    ${prompt}
     ${extra}
     <p class="status" tabindex="-1">${esc(state.status)}</p>
     <div class="choices">${choices}</div>
@@ -958,7 +970,7 @@ function render() {
   }[state.screen];
   app.classList.toggle("has-globe", state.screen === "globe");
   app.innerHTML = view();
-  const focus = app.querySelector(state.status ? ".status" : "h1");
+  const focus = app.querySelector(state.status ? ".status" : ".play-photo, h1");
   if (focus) focus.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   const img = app.querySelector(".photo-wrap img");

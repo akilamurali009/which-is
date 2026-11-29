@@ -446,6 +446,9 @@ h1.ask {
   font-size: 14px;
 }
 
+.play-photo-fallback { display: none; }
+.photo-wrap.no-photo + .play-photo-fallback { display: block; }
+
 .photo-wrap {
   position: relative;
   display: grid;
@@ -455,6 +458,9 @@ h1.ask {
   background: #e7dcc8;
   aspect-ratio: 4 / 3;
 }
+
+.play-photo { cursor: default; }
+.play-photo:focus-visible { outline: 3px solid var(--moss); outline-offset: 3px; }
 
 .photo-open {
   grid-area: 1 / 1;
