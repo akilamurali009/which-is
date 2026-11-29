@@ -26,7 +26,7 @@ const COPY = {
     changeField: "Change field",
     changePlace: "Change place",
     globeAsk: "Where in the world?",
-    globeNote: "Tap a continent on the globe. The sitting stays in that part of the world.",
+    globeNote: "Tap a continent on the globe. Only animals and birds whose native range includes that place.",
     globeLabel: "World map",
     "region.africa": "Africa",
     "region.antarctica": "Antarctica",
@@ -117,7 +117,7 @@ const COPY = {
     changeField: "換一個範圍",
     changePlace: "換一個地方",
     globeAsk: "在哪裡？",
-    globeNote: "在地球上點一個洲。這一場的題目都來自那裡。",
+    globeNote: "在地球上點一個洲。這一場只出原產在那裡的動物和鳥。",
     globeLabel: "世界地圖",
     "region.africa": "非洲",
     "region.antarctica": "南極洲",
@@ -289,56 +289,177 @@ const REGION_IDS = [
   "antarctica",
 ];
 
-function regionsFor(found) {
-  const s = String(found).toLowerCase();
-  const set = new Set();
-  if (/\bnorth america\b|\bunited states\b|\bcanada\b|\bmexico\b|\balaska\b|\bcalifornia\b|\bsonoran\b|\bmojave\b|\bchihuahuan\b|\bpacific northwest\b|\bpuerto rico\b|\bcentral america\b|\bcaribbean\b|\bcosta rica\b|\bpanama\b|\bbaja\b|\boregon\b|\bpacific coast of (north america|california)/.test(s)) {
-    set.add("north-america");
+function foldPlace(text) {
+  return String(text)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function nativePlaceText(text) {
+  let s = String(text);
+  s = s.replace(/,?\s*(with |and )?(later )?introduced\b[\s\S]*/gi, " ");
+  s = s.replace(/,?\s*plus a few introduced[\s\S]*/gi, " ");
+  s = s.replace(/\bintroduced (populations|flocks|birds)?\s+(live |in |to |widely|elsewhere)[\s\S]*/gi, " ");
+  s = s.replace(/,?\s*(and )?feral (herds|birds|populations|animals|elsewhere|widely)[\s\S]*/gi, " ");
+  s = s.replace(/\bit was later introduced[\s\S]*/gi, " ");
+  s = s.replace(/people have (also )?carried[\s\S]*/gi, " ");
+  s = s.replace(/has been (widely )?introduced[\s\S]*/gi, " ");
+  return foldPlace(s);
+}
+
+function isTemplateRange(found) {
+  const s = foldPlace(found);
+  const compact = s.replace(/[.]/g, "").trim();
+  if (compact === "almost worldwide, on every continent except antarctica") return true;
+  if (/every continent except/.test(s)) return false;
+  if (/worldwide, except (australia and )?antarctica/.test(s)) return false;
+  return /most continents|almost worldwide|worldwide in warm|worldwide except the (polar|coldest)|worldwide, on land|worldwide coasts|woods and open country on most|woods, scrub, and open country on most|woods and scrub on most|woods, farmland, and towns on most|damp places on most|damp places worldwide|wetlands and grasslands on most|warm and temperate lands worldwide|warm and temperate regions on most|warm regions worldwide|oceans worldwide|tropical oceans worldwide|coasts and wetlands worldwide|coasts and large inland waters worldwide|lakes and marshes worldwide|wetlands worldwide|grasslands and woods worldwide|forests, deserts, and farmland worldwide|forests and wooded country worldwide|most warm and temperate continents|forests, scrub, and grassland on most|southern oceans|and one species|warm coasts and rivers of the atlantic basin/.test(s);
+}
+
+function addRegions(set, ids) {
+  ids.forEach((id) => set.add(id));
+}
+
+function applyWorldwideExcept(set, original) {
+  const s = foldPlace(original);
+  if (/every continent except antarctica|on every continent except antarctica/.test(s)) {
+    addRegions(set, REGION_IDS.filter((id) => id !== "antarctica"));
+    set.delete("antarctica");
+    return true;
   }
-  if (/\bsouth america\b|\bandes\b|\bbrazil\b|\bgal[aá]pagos\b|\btrinidad\b|\bfalkland\b|\bamazon\b|\bpatagonia\b|\bcolombia\b|\bvenezuela\b/.test(s)) {
-    set.add("south-america");
+  if (!/\bworldwide\b/.test(s)) return false;
+  if (/except (australia and )?antarctica/.test(s) || /except antarctica/.test(s)) {
+    const except = new Set(["antarctica"]);
+    if (/except[^.]*australia/.test(s)) except.add("australia");
+    REGION_IDS.forEach((id) => {
+      if (!except.has(id)) set.add(id);
+    });
+    return true;
   }
-  if (/\bthe americas\b|\bnorth and south america\b/.test(s)) {
-    set.add("north-america");
-    set.add("south-america");
+  return false;
+}
+
+function markPlaces(set, s) {
+  const living = s.replace(/\bexcept\b[^.]*?(antarctica|australia)/g, " ");
+  if (/\bantarctica\b|\bantarctic\b|\bsouthern ocean\b|\bsouth georgia\b/.test(living)) addRegions(set, ["antarctica"]);
+  if (/\bsubantarctic\b/.test(living)) addRegions(set, ["australia"]);
+  if (/\bnorth america\b|\bnorth american\b|\bunited states\b|\bcanada\b|\bcanadian\b|\bmexico\b|\bmexican\b|\balaska\b|\balaskan\b|\bcalifornia\b|\bcalifornian\b|\btexas\b|\bflorida\b|\boregon\b|\bsonoran\b|\bmojave\b|\bchihuahuan\b|\bpacific northwest\b|\bpuerto rico\b|\bcentral america\b|\bcentral american\b|\bcaribbean\b|\bcosta rica\b|\bpanama\b|\bguatemala\b|\bhonduras\b|\bnicaragua\b|\bbelize\b|\bel salvador\b|\bcuba\b|\bjamaica\b|\bhaiti\b|\bbaja\b|\byellowstone\b|\bgreat plains\b|\bappalachian\b|\brocky mountain\b|\bgreenland\b|\byukon\b|\blabrador\b|\bnewfoundland\b|\bwest indies\b|\bwest indian\b|\bbahamas\b|\bdominican\b|(?<!south )(?<!central )(?<!latin )\bamerican\b|\bpacific coast of (north america|california|the united states)/.test(living)) {
+    addRegions(set, ["north-america"]);
   }
-  if (/\beurope\b|\bmediterranean\b|\biberia\b/.test(s)) set.add("europe");
-  if (/\bafrica\b|\bmadagascar\b|\bcomoros\b/.test(s)) set.add("africa");
-  if (/\basia\b|\beurasia\b|\bindia\b|\bindian subcontinent\b|\bsri lanka\b|\bindonesia\b|\bsoutheast asian\b|\beast asia\b|\bmiddle east\b|\bred sea\b|\bhimalay|\bsiberia\b/.test(s)) {
-    set.add("asia");
+  if (/\bsouth america\b|\bsouth american\b|\blatin america\b|\bandes\b|\bandean\b|\bbrazil\b|\bbrazilian\b|\bgalapagos\b|\btrinidad\b|\bfalkland\b|\bamazon\b|\bamazonia\b|\bamazonian\b|\bpatagonia\b|\bpatagonian\b|\bcolombia\b|\bcolombian\b|\bvenezuela\b|\bperu\b|\bperuvian\b|\bchile\b|\bchilean\b|\bbolivia\b|\bbolivian\b|\bargentina\b|\bargentine\b|\bparaguay\b|\buruguay\b|\becuador\b|\bguyana\b|\bsuriname\b|\bpantanal\b|\bpampas\b/.test(living)) {
+    addRegions(set, ["south-america"]);
   }
-  if (/\beurasia\b/.test(s)) {
-    set.add("europe");
-    set.add("asia");
+  if (/\bthe americas\b|\bnorth and south america\b|\bnorth and central america\b/.test(living)) {
+    addRegions(set, ["north-america", "south-america"]);
   }
-  if (/\baustralia\b|\bnew zealand\b|\bnew guinea\b|\boceania\b|\baustralasia\b|\bnew caledonia\b|\btasmania\b/.test(s)) {
-    set.add("australia");
+  if (/\beurope\b|\beuropean\b|\beurasian\b|\bmediterranean\b|\biberia\b|\biberian\b|\bbritain\b|\bbritish isles\b|\bengland\b|\bscotland\b|(?<!south )\bwales\b|\bireland\b|\bscandinavia\b|\bnorway\b|\bsweden\b|\bfinland\b|\bdenmark\b|\bfrance\b|\bgermany\b|\bitaly\b|\bspain\b|\bportugal\b|\bpoland\b|\bgreece\b|\bukraine\b|\bbalkans\b|\balps\b|\bpyrenees\b|\bsvalbard\b/.test(living)) {
+    addRegions(set, ["europe"]);
   }
-  if (/\bantarctica\b|\bantarctic\b|\bsouthern ocean\b|\bsubantarctic\b/.test(s)) {
-    set.add("antarctica");
+  if (/\bafrica\b|\bafrican\b|\bmadagascar\b|\bmalagasy\b|\bcomoros\b|\bsahara\b|\bsahel\b|\bcongo\b|\bkenya\b|\btanzania\b|\bethiopia\b|\bnamibia\b|\bbotswana\b|\bsouth africa\b|\bsenegal\b|\bgabon\b|\bcameroon\b|\bnile\b|\bkalahari\b|\bserengeti\b|\bmorocco\b|\balgeria\b|\btunisia\b|\begypt\b|\bghana\b|\bnigeria\b|\bsomalia\b|\bsudan\b|\bmauritania\b|\bzambia\b|\buganda\b|\brwanda\b|\bmozambique\b|\bangola\b|\bequatorial guinea\b|\bguinea-bissau\b|(?<!new )\bguinea\b/.test(living)) {
+    addRegions(set, ["africa"]);
+  }
+  if (/\basia\b|\basian\b|\beurasia\b|\beurasian\b|\bindia\b|(?<!west )\bindian\b(?! ocean)|\bindian subcontinent\b|\bsri lanka\b|\bsoutheast asian\b|\bsoutheast asia\b|\beast asia\b|\bmiddle east\b|\bred sea\b|\bhimalay|\bsiberia\b|\bsiberian\b|\bchina\b|\bchinese\b|\bjapan\b|\bjapanese\b|\bkorea\b|\bkorean\b|\bpakistan\b|\bnepal\b|\btibet\b|\btibetan\b|\bmongolia\b|\bmongolian\b|\bborneo\b|\bbornean\b|\bsumatra\b|\bsumatran\b|\bjava\b|\bjavan\b|\bmalaysia\b|\bmalayan\b|\bthailand\b|\bvietnam\b|\bphilippines\b|\bphilippine\b|\bmyanmar\b|\bbangladesh\b|\barabia\b|\barabian\b|\biran\b|\biraq\b|\bsaudi\b|\byemen\b|\btaiwan\b|\bindochina\b|\bkamchatka\b|\bsulawesi\b|\bcelebes\b|\bcambodia\b|\blaos\b|\bbhutan\b|\bkazakhstan\b|\buzbekistan\b/.test(living)) {
+    addRegions(set, ["asia"]);
+  }
+  if (/\bindonesia\b|\bindonesian\b/.test(living) && !/\bnew guinea\b|\bpapua\b/.test(living)) {
+    addRegions(set, ["asia"]);
+  }
+  if (/\beurasia\b|\beurasian\b|\bholarctic\b|\bpalearctic\b|\brussia\b|\brussian\b|\bcaucasus\b|\bturkey\b/.test(living)) {
+    addRegions(set, ["europe", "asia"]);
+  }
+  if (/\baustralia\b|\baustralian\b|\bnew zealand\b|\bnew guinea\b|\bpapua\b|\boceania\b|\baustralasia\b|\baustralasian\b|\bnew caledonia\b|\btasmania\b|\btasmanian\b|\bhawaii\b|\bhawaiian\b|\bfiji\b|\bsamoa\b|\bsolomon islands\b|\bvanuatu\b|\bqueensland\b|\bkimberley\b|\bwallacea\b/.test(living)) {
+    addRegions(set, ["australia"]);
+  }
+  if (/\bnorthern hemisphere\b|\bnorthern continents\b|\bholarctic\b|\bnearctic\b/.test(living)) {
+    addRegions(set, ["north-america", "europe", "asia"]);
+  }
+  if (/\bpalearctic\b/.test(living)) addRegions(set, ["europe", "asia"]);
+  if (/\bneotropical\b/.test(living)) addRegions(set, ["south-america", "north-america"]);
+  if (/\bafrotropical\b/.test(living)) addRegions(set, ["africa"]);
+  if (/\bindomalayan\b|\boriental region\b/.test(living)) addRegions(set, ["asia"]);
+  if (/\bthe arctic\b|\barctic —|\barctic ocean\b/.test(living)) addRegions(set, ["north-america", "europe", "asia"]);
+  if (/\bnorth atlantic\b/.test(living)) addRegions(set, ["north-america", "europe"]);
+  if (/\bnorth pacific\b/.test(living)) addRegions(set, ["north-america", "asia"]);
+}
+
+function dropIntroducedPlaces(found, set) {
+  const raw = foldPlace(found);
+  const parts = raw.split(/\bintroduced\b|\bferal\b/);
+  if (parts.length < 2) return;
+  const native = parts[0];
+  const intro = parts.slice(1).join(" ");
+  if (/europe/.test(intro) && !/\beurope\b/.test(native)) set.delete("europe");
+  if (/north america/.test(intro) && !/\bnorth america\b/.test(native)) set.delete("north-america");
+  if (/(australia|new zealand)/.test(intro) && !/\baustralia\b|\bnew zealand\b/.test(native)) set.delete("australia");
+}
+
+function regionsFor(creature) {
+  const found = String(creature.found || "");
+  const usefulFound = isTemplateRange(found) ? "" : found;
+  const nameText = nativePlaceText(creature.name || "");
+  const foundText = nativePlaceText(usefulFound);
+  const restText = nativePlaceText(
+    [creature.habitat, creature.description, creature.about].filter(Boolean).join(" \n ")
+  );
+  const fromName = new Set();
+  const fromFound = new Set();
+  const fromRest = new Set();
+  markPlaces(fromName, nameText);
+  markPlaces(fromFound, foundText);
+  applyWorldwideExcept(fromFound, usefulFound);
+  markPlaces(fromRest, restText);
+
+  const origin = `${foundText} ${restText}`.match(/originally ([a-z ,-]+)/);
+  if (origin) {
+    const native = new Set();
+    markPlaces(native, origin[1]);
+    if (native.size) {
+      addRegions(native, [...fromName]);
+      dropIntroducedPlaces(found, native);
+      return { regions: native, worldwide: native.size >= 6 };
+    }
   }
 
-  let worldwide = /\bworldwide\b|\bmost continents\b|\balmost worldwide\b|\bmost warm\b|\bmost temperate continents\b|\bwoods and open country on most\b|\bwoods and scrub on most\b|\bdamp places on most\b|\bwetlands and grasslands on most\b|\bwarm and temperate lands worldwide\b|\bwarm regions worldwide\b|\boceans worldwide\b|\btropical oceans\b|\bcoasts and wetlands worldwide\b|\bcoasts and large inland waters worldwide\b|\blakes and marshes worldwide\b|\bwetlands worldwide\b|\bthe northern hemisphere\b|\bthe northern continents\b/.test(s);
-  if (/\btropical forests\b|\bwarmer continents\b|\btropical and southern temperate\b/.test(s)) {
-    set.add("africa");
-    set.add("asia");
-    set.add("australia");
-    set.add("south-america");
-    set.add("north-america");
+  let set;
+  if (fromFound.size) {
+    set = new Set([...fromFound, ...fromName]);
+  } else {
+    const fromDesc = new Set([...fromName]);
+    markPlaces(fromDesc, nativePlaceText(creature.description || ""));
+    set = fromDesc.size ? fromDesc : new Set([...fromName, ...fromRest]);
   }
-  if (/\bnorthern lakes\b/.test(s)) {
-    set.add("north-america");
-    set.add("europe");
-    set.add("asia");
+  dropIntroducedPlaces(found, set);
+  const raw = foldPlace(found);
+  if (/feral.{0,40}austral|austral.{0,40}feral/.test(raw)) set.delete("australia");
+  if (/except[^.]*antarctica/.test(raw)) set.delete("antarctica");
+  if (/except[^.]*australia/.test(raw)) set.delete("australia");
+  if (/\beurasian\b|\beuropean\b/.test(nameText)) {
+    set.delete("australia");
+    set.delete("south-america");
+    set.delete("antarctica");
   }
-  if (!set.size && /\batlantic\b|\bpacific\b|\bocean\b|\barctic\b/.test(s)) worldwide = true;
-  if (!set.size && !worldwide) worldwide = true;
-  return { regions: set, worldwide };
+  if (/\bafrican\b/.test(nameText) && !/\bnew guinea\b|\bmadagascar\b/.test(`${foundText} ${nameText}`)) {
+    set.delete("australia");
+    set.delete("south-america");
+    set.delete("antarctica");
+    set.delete("north-america");
+    set.delete("europe");
+  }
+  if (/\bnorth american\b/.test(nameText)) {
+    set.delete("south-america");
+    set.delete("europe");
+    set.delete("africa");
+    set.delete("asia");
+    set.delete("australia");
+    set.delete("antarctica");
+  }
+  return { regions: set, worldwide: set.size >= 6 };
 }
 
 Object.values(CREATURES).forEach((list) => {
   list.forEach((creature) => {
-    const place = regionsFor(creature.found);
+    const place = regionsFor(creature);
     creature.regions = place.regions;
     creature.worldwide = place.worldwide;
   });
@@ -591,17 +712,27 @@ function pickFresh(pool, extra = []) {
   return shuffle(picked);
 }
 
+function localsFromOtherLevels(levelId) {
+  const extra = [];
+  const used = new Set();
+  Object.keys(CREATURES).forEach((id) => {
+    if (id === levelId) return;
+    grouped(id).forEach((creature) => {
+      if (!livesHere(creature) || used.has(creature.name)) return;
+      used.add(creature.name);
+      extra.push(creature);
+    });
+  });
+  return extra;
+}
+
 function start(levelId) {
   const list = grouped(levelId);
   let pool;
   if (!state.regionId || state.regionId === "anywhere") {
     pool = pickFresh(list);
   } else {
-    const local = list.filter(livesHere);
-    const fill = state.regionId === "antarctica"
-      ? []
-      : list.filter((creature) => creature.worldwide && !livesHere(creature));
-    pool = pickFresh(local, fill);
+    pool = pickFresh(list.filter(livesHere), localsFromOtherLevels(levelId));
   }
   if (!pool.length) return;
   state.levelId = levelId;
@@ -1159,9 +1290,37 @@ function checkDeck() {
         used.add(name);
       });
       if (!creature.found) throw new Error(`No range for ${creature.name}`);
-      if (!creature.regions.size && !creature.worldwide) throw new Error(`No globe region for ${creature.name}`);
     });
   });
+  const byName = {};
+  Object.values(CREATURES).flat().forEach((creature) => {
+    if (!byName[creature.name]) byName[creature.name] = creature;
+  });
+  const mustLive = (name, ids, banned) => {
+    const creature = byName[name];
+    if (!creature) return;
+    ids.forEach((id) => {
+      if (!creature.regions.has(id)) throw new Error(`${name} missing ${id} (${[...creature.regions]})`);
+    });
+    (banned || []).forEach((id) => {
+      if (creature.regions.has(id)) throw new Error(`${name} should not be in ${id} (${[...creature.regions]})`);
+    });
+  };
+  mustLive("African elephant", ["africa"], ["europe", "australia", "antarctica", "north-america"]);
+  mustLive("Eurasian Lynx", ["asia"], ["australia", "africa", "antarctica"]);
+  mustLive("Uinta Ground Squirrel", ["north-america"], ["europe", "africa", "australia", "antarctica"]);
+  mustLive("Titicaca Grebe", ["south-america"], ["africa", "europe", "australia", "antarctica"]);
+  mustLive("Mute swan", ["europe"], ["australia", "africa"]);
+  mustLive("Emperor penguin", ["antarctica"], ["africa"]);
+  mustLive("Red kangaroo", ["australia"], ["europe", "africa"]);
+  mustLive("Barn owl", ["africa", "europe", "asia", "north-america", "south-america", "australia"], ["antarctica"]);
+  mustLive("Dromedary", ["africa", "asia"], ["australia"]);
+  mustLive("Koala", ["australia"], ["europe", "africa", "antarctica"]);
+  mustLive("Lesser Capybara", ["south-america"], ["europe", "africa", "australia", "antarctica"]);
+  mustLive("Bald eagle", ["north-america"], ["europe", "asia", "africa", "australia", "antarctica"]);
+  mustLive("Mandarin duck", ["asia"], ["europe", "africa", "australia"]);
+  mustLive("Sunbittern", ["south-america"], ["australia", "europe", "africa", "antarctica"]);
+  mustLive("Victoria crowned pigeon", ["australia"], ["europe", "africa", "antarctica"]);
 }
 
 checkDeck();
